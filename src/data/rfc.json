@@ -82730,6 +82730,16 @@
     "subtopic": "grow"
   },
   {
+    "number": 10064,
+    "title": "A YANG Data Model for the RFC 9543 Network Slice Service",
+    "year": 2026,
+    "status": "PROPOSED STANDARD",
+    "stream": "IETF",
+    "wg": "teas",
+    "technology": "mpls-te",
+    "subtopic": "teas"
+  },
+  {
     "number": 10065,
     "title": "A YANG Data Model and RADIUS Extension for Policy-Based Network Access Control",
     "year": 2026,
@@ -82752,6 +82762,16 @@
   {
     "number": 10067,
     "title": "Path Computation Element Communication Protocol (PCEP) Extensions for Associated Bidirectional Segment Routing (SR) LSPs",
+    "year": 2026,
+    "status": "PROPOSED STANDARD",
+    "stream": "IETF",
+    "wg": "pce",
+    "technology": "mpls-te",
+    "subtopic": "pce"
+  },
+  {
+    "number": 10068,
+    "title": "Path Computation Element Communication Protocol (PCEP) extensions for Circuit Style Policies",
     "year": 2026,
     "status": "PROPOSED STANDARD",
     "stream": "IETF",
@@ -82800,6 +82820,16 @@
     "subtopic": "6man"
   },
   {
+    "number": 10076,
+    "title": "Prioritizing Known-Local IPv6 ULAs Through Address Selection Policy",
+    "year": 2026,
+    "status": "PROPOSED STANDARD",
+    "stream": "IETF",
+    "wg": "6man",
+    "technology": "ipv6",
+    "subtopic": "6man"
+  },
+  {
     "number": 10078,
     "title": "Problem Statement, Gap Analysis, and Requirements for Intra-Domain Source Address Validation",
     "year": 2026,
@@ -82840,6 +82870,36 @@
     "subtopic": "lamps"
   },
   {
+    "number": 10083,
+    "title": "A YANG Data Model for Automatic Multicast Tunneling (AMT)",
+    "year": 2026,
+    "status": "PROPOSED STANDARD",
+    "stream": "IETF",
+    "wg": "mboned",
+    "technology": "multicast",
+    "subtopic": "mboned"
+  },
+  {
+    "number": 10084,
+    "title": "Quality of Outcome (QoO)",
+    "year": 2026,
+    "status": "INFORMATIONAL",
+    "stream": "IETF",
+    "wg": "ippm",
+    "technology": "measurement",
+    "subtopic": "ippm"
+  },
+  {
+    "number": 10086,
+    "title": "Adaptive Subscription to YANG Notifications",
+    "year": 2026,
+    "status": "EXPERIMENTAL",
+    "stream": "IETF",
+    "wg": "netconf",
+    "technology": "yang",
+    "subtopic": "netconf"
+  },
+  {
     "number": 10087,
     "title": "Extensible Provisioning Protocol (EPP) Transport over QUIC",
     "year": 2026,
@@ -82848,6 +82908,16 @@
     "wg": "regext",
     "technology": "registry",
     "subtopic": "regext"
+  },
+  {
+    "number": 10090,
+    "title": "BGP Usage for Software-Defined WAN (SD-WAN) Overlay Networks",
+    "year": 2026,
+    "status": "INFORMATIONAL",
+    "stream": "IETF",
+    "wg": "bess",
+    "technology": "routing-bgp",
+    "subtopic": "bess"
   },
   {
     "number": 10091,
@@ -82874,6 +82944,16 @@
     "title": "Tiebreaking Resource Public Key Infrastructure (RPKI) Trust Anchors",
     "year": 2026,
     "status": "PROPOSED STANDARD",
+    "stream": "IETF",
+    "wg": "sidrops",
+    "technology": "routing-bgp",
+    "subtopic": "sidrops"
+  },
+  {
+    "number": 10102,
+    "title": "Guidance to Avoid Carrying Resource Public Key Infrastructure (RPKI) Validation States in BGP Path Attributes",
+    "year": 2026,
+    "status": "BEST CURRENT PRACTICE",
     "stream": "IETF",
     "wg": "sidrops",
     "technology": "routing-bgp",
