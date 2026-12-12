@@ -82910,6 +82910,16 @@
     "subtopic": "regext"
   },
   {
+    "number": 10088,
+    "title": "Communicating Proxy Configurations in Provisioning Domains",
+    "year": 2026,
+    "status": "PROPOSED STANDARD",
+    "stream": "IETF",
+    "wg": "intarea",
+    "technology": "ip-core",
+    "subtopic": "intarea"
+  },
+  {
     "number": 10090,
     "title": "BGP Usage for Software-Defined WAN (SD-WAN) Overlay Networks",
     "year": 2026,
@@ -82948,6 +82958,16 @@
     "wg": "sidrops",
     "technology": "routing-bgp",
     "subtopic": "sidrops"
+  },
+  {
+    "number": 10099,
+    "title": "YANG Metadata Annotation for the Immutable Flag",
+    "year": 2026,
+    "status": "PROPOSED STANDARD",
+    "stream": "IETF",
+    "wg": "netmod",
+    "technology": "yang",
+    "subtopic": "netmod"
   },
   {
     "number": 10102,
