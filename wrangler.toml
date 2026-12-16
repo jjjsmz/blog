@@ -3,10 +3,9 @@
 name = "blog"
 compatibility_date = "2026-12-01"
 
-# 本番ドメイン。Pages 側のカスタムドメインを外してからデプロイする
 routes = [{ pattern = "blog.jsmz.dev", custom_domain = true }]
 
-# ブランチごとのプレビュー URL (Pages のプレビューデプロイ相当)
+# ブランチごとのプレビュー URL
 preview_urls = true
 
 [assets]
