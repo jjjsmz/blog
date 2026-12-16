@@ -29,3 +29,5 @@ jobs:
             run: npm run astro check
           - name: run lint
             run: npm run lint
+          - name: run check:worker
+            run: npm run check:worker
