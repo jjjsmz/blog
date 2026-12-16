@@ -5,11 +5,10 @@ compatibility_date = "2026-12-01"
 
 routes = [{ pattern = "blog.jsmz.dev", custom_domain = true }]
 
-# ブランチごとのプレビュー URL
+# バージョンごとのプレビュー URL
 preview_urls = true
 
 [assets]
-binding = "ASSETS"
 # 存在しないパスには dist/client/404.html を返す
 not_found_handling = "404-page"
 
