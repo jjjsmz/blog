@@ -1,6 +1,6 @@
 #:schema node_modules/wrangler/config-schema.json
+# main と assets.directory は @astrojs/cloudflare が設定する
 name = "blog"
-main = "worker/index.ts"
 compatibility_date = "2026-12-01"
 
 # 本番ドメイン。Pages 側のカスタムドメインを外してからデプロイする
@@ -10,12 +10,9 @@ routes = [{ pattern = "blog.jsmz.dev", custom_domain = true }]
 preview_urls = true
 
 [assets]
-directory = "./dist"
 binding = "ASSETS"
-# Pages と同じく dist/404.html を返す
+# 存在しないパスには dist/client/404.html を返す
 not_found_handling = "404-page"
-# 基本は静的アセットをそのまま返し、ここに書いたパスだけ Worker を通す
-run_worker_first = ["/api/*"]
 
 [observability]
 enabled = true

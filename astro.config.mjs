@@ -1,4 +1,5 @@
 import { unified } from '@astrojs/markdown-remark';
+import cloudflare from '@astrojs/cloudflare';
 import mdx from '@astrojs/mdx';
 import sitemap from '@astrojs/sitemap';
 import { defineConfig } from 'astro/config';
@@ -21,6 +22,15 @@ export default defineConfig({
     '/blog': '/',
   },
   trailingSlash: 'ignore',
+  // 既定は静的生成。`export const prerender = false` を書いたページだけ Worker で動く
+  adapter: cloudflare({
+    // og.ts などが node:fs を使うので、ビルド時の静的生成は Node で行う
+    prerenderEnvironment: 'node',
+    // 画像はビルド時に変換し、Cloudflare Images は使わない
+    imageService: 'compile',
+  }),
+  // セッションは使わない (使うと KV namespace が自動作成される)
+  session: false,
   integrations: [
     mdx(),
     sitemap({
