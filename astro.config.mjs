@@ -1,3 +1,4 @@
+import cloudflare from '@astrojs/cloudflare';
 import { unified } from '@astrojs/markdown-remark';
 import mdx from '@astrojs/mdx';
 import sitemap from '@astrojs/sitemap';
@@ -21,6 +22,14 @@ export default defineConfig({
     '/blog': '/',
   },
   trailingSlash: 'ignore',
+  adapter: cloudflare({
+    // og.ts などが node:fs を使用するので、ビルド時の静的生成は Node で行う
+    prerenderEnvironment: 'node',
+    // 画像はビルド時に変換し、Cloudflare Images は使用しない
+    imageService: 'compile',
+  }),
+  // セッションは使用しない
+  session: false,
   integrations: [
     mdx(),
     sitemap({
