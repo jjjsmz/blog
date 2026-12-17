@@ -3,7 +3,10 @@
 name = "blog"
 compatibility_date = "2026-12-01"
 
-routes = [{ pattern = "blog.jsmz.dev", custom_domain = true }]
+# 本番ドメイン。カスタムドメインではなくルートにしているのは、DNS を変えずに
+# Pages から切り替えるため (ルートは DNS の向き先より先に処理される)。
+# DNS には blog の proxied レコードが必要
+routes = [{ pattern = "blog.jsmz.dev/*", zone_name = "jsmz.dev" }]
 
 # バージョンごとのプレビュー URL
 preview_urls = true
