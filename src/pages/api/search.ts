@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:workers';
 import type { APIRoute } from 'astro';
-import MiniSearch from 'minisearch';
-import { indexOptions, makeExcerpt, type SearchDoc } from '../../utils/search';
+import { makeExcerpt } from '../../utils/search';
+import { SearchIndex, type SerializedIndex } from '../../utils/searchEngine';
 
 export const prerender = false;
 
@@ -9,30 +9,30 @@ const MAX_QUERY_LENGTH = 100;
 const MAX_RESULTS = 20;
 
 // 索引は isolate ごとに一度だけ読み込み、以降のリクエストで使い回す
-let indexPromise: Promise<MiniSearch<SearchDoc>> | undefined;
+let indexPromise: Promise<SearchIndex> | undefined;
 
-async function loadIndex(origin: string): Promise<MiniSearch<SearchDoc>> {
+async function loadIndex(origin: string): Promise<SearchIndex> {
   if (import.meta.env.DEV) {
     // astro dev では search-index.json が静的アセットにないので、その場で作る
     const { buildSearchIndex } = await import('../../utils/searchIndex');
-    return buildSearchIndex();
+    return new SearchIndex(await buildSearchIndex());
   }
   const res = await env.ASSETS.fetch(new URL('/search-index.json', origin));
   if (!res.ok) throw new Error(`search index: ${res.status}`);
-  return MiniSearch.loadJSON<SearchDoc>(await res.text(), indexOptions);
+  return new SearchIndex((await res.json()) as SerializedIndex);
 }
 
 export const GET: APIRoute = async ({ url }) => {
   const query = (url.searchParams.get('q') ?? '')
     .trim()
     .slice(0, MAX_QUERY_LENGTH);
-  if (!query) return Response.json({ query, results: [] });
-
+  // q が空のときも索引は読み込む (検索ダイアログを開いたときの先読み)
   indexPromise ??= loadIndex(url.origin).catch((e) => {
     indexPromise = undefined;
     throw e;
   });
   const index = await indexPromise;
+  if (!query) return Response.json({ query, results: [] });
 
   const results = index
     .search(query)

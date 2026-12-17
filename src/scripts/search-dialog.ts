@@ -6,7 +6,7 @@ type SearchResult = {
   terms: string[];
 };
 
-const DEBOUNCE_MS = 150;
+const DEBOUNCE_MS = 100;
 
 const btn = document.getElementById('searchButton') as HTMLButtonElement | null;
 const dialog = document.getElementById(
@@ -111,6 +111,8 @@ function renderResults(items: SearchResult[]) {
 }
 
 function openDialog() {
+  // 入力を待つ間に Worker に索引を読み込ませておく
+  fetch('/api/search').catch(() => {});
   if (dialog && !dialog.open) dialog.showModal();
   input?.focus();
   selectedIndex = -1;
