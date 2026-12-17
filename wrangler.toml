@@ -3,10 +3,11 @@
 name = "blog"
 compatibility_date = "2026-12-01"
 
-# 本番ドメイン。カスタムドメインではなくルートにしているのは、DNS を変えずに
-# Pages から切り替えるため (ルートは DNS の向き先より先に処理される)。
-# DNS には blog の proxied レコードが必要
-routes = [{ pattern = "blog.jsmz.dev/*", zone_name = "jsmz.dev" }]
+# 移行の 1 段階目: まず workers.dev だけにデプロイして確認する。
+# blog.jsmz.dev はまだ Pages が応答している。
+# 確認できたら、別の PR で次を足して切り替える (DNS は変えない)
+#   routes = [{ pattern = "blog.jsmz.dev/*", zone_name = "jsmz.dev" }]
+workers_dev = true
 
 # バージョンごとのプレビュー URL
 preview_urls = true
