@@ -13,8 +13,9 @@ workers_dev = true
 preview_urls = true
 
 [assets]
-# 存在しないパスには dist/client/404.html を返す
-not_found_handling = "404-page"
+# not_found_handling は設定しない。設定するとブラウザのページ遷移では
+# Worker を通らずに 404 ページが返り、/api/* などが動かなくなる。
+# 存在しないパスの 404 ページは Astro (Worker) が返す
 
 [observability]
 enabled = true
