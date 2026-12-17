@@ -1,11 +1,12 @@
-import MiniSearch from 'minisearch';
-
-type Doc = {
-  id: string;
+// 検索は Worker の /api/search で行い、ここでは結果を表示するだけ
+type SearchResult = {
   title: string;
   url: string;
-  content: string;
+  excerpt: string;
+  terms: string[];
 };
+
+const DEBOUNCE_MS = 150;
 
 const btn = document.getElementById('searchButton') as HTMLButtonElement | null;
 const dialog = document.getElementById(
@@ -20,25 +21,27 @@ const closeBtn = document.getElementById(
   'searchClose',
 ) as HTMLButtonElement | null;
 
-let miniSearch: MiniSearch<Doc> | null = null;
-let documents: Doc[] = [];
 let selectedIndex = -1;
-let currentResults: Array<{ id: string }> = [];
+let currentResults: SearchResult[] = [];
+let debounceTimer: ReturnType<typeof setTimeout> | undefined;
+let inflight: AbortController | undefined;
 
-async function ensureIndex() {
-  if (miniSearch) return;
-  const res = await fetch('/search.json');
-  documents = await res.json();
-  miniSearch = new MiniSearch<Doc>({
-    fields: ['title', 'content'],
-    storeFields: ['id', 'title', 'url', 'content'],
-    searchOptions: {
-      boost: { title: 2 },
-      prefix: true,
-      fuzzy: 0.2,
-    },
-  });
-  miniSearch.addAll(documents);
+async function search(query: string): Promise<SearchResult[] | undefined> {
+  inflight?.abort();
+  const controller = new AbortController();
+  inflight = controller;
+  try {
+    const res = await fetch(`/api/search?q=${encodeURIComponent(query)}`, {
+      signal: controller.signal,
+    });
+    if (!res.ok) return [];
+    const data: { results: SearchResult[] } = await res.json();
+    return data.results;
+  } catch (e) {
+    // 新しい入力で打ち切ったリクエストは無視する
+    if (e instanceof DOMException && e.name === 'AbortError') return undefined;
+    return [];
+  }
 }
 
 function escapeHtml(s: string): string {
@@ -61,25 +64,6 @@ function highlight(text: string, terms: string[]): string {
   return escapeHtml(text).replace(re, '<mark>$1</mark>');
 }
 
-function makeExcerpt(text: string, terms: string[], maxLen = 160): string {
-  const lower = text.toLowerCase();
-  const idx = (() => {
-    for (const t of terms) {
-      const i = lower.indexOf(t.toLowerCase());
-      if (i >= 0) return i;
-    }
-    return -1;
-  })();
-  let start = 0;
-  if (idx >= 0) {
-    start = Math.max(0, idx - Math.floor(maxLen * 0.25));
-  }
-  const raw = text.slice(start, start + maxLen);
-  const prefix = start > 0 ? '...' : '';
-  const suffix = start + maxLen < text.length ? '...' : '';
-  return `${prefix}${raw}${suffix}`;
-}
-
 function updateSelectedResult() {
   if (!resultsEl) return;
   const items = resultsEl.querySelectorAll('.result-item');
@@ -96,13 +80,10 @@ function updateSelectedResult() {
 
 function navigateToSelectedResult() {
   if (selectedIndex < 0 || selectedIndex >= currentResults.length) return;
-  const doc = documents.find((d) => d.id === currentResults[selectedIndex].id);
-  if (doc) {
-    window.location.href = doc.url;
-  }
+  window.location.href = currentResults[selectedIndex].url;
 }
 
-function renderResults(items: Array<{ id: string }>, query: string) {
+function renderResults(items: SearchResult[]) {
   if (!resultsEl) return;
   currentResults = items;
   selectedIndex = -1; // Reset selection when results change
@@ -111,20 +92,13 @@ function renderResults(items: Array<{ id: string }>, query: string) {
     resultsEl.style.display = 'none';
     return;
   }
-  const terms = query
-    .split(/\s+/)
-    .map((t) => t.trim())
-    .filter((t) => t.length > 0);
   const html = items
     .map((it, idx) => {
-      const doc = documents.find((d) => d.id === it.id) ?? null;
-      const used = doc ?? (it as unknown as Doc);
-      const excerptRaw = makeExcerpt(used.content, terms, 160);
-      const titleHtml = highlight(used.title, terms);
-      const excerptHtml = highlight(excerptRaw, terms);
+      const titleHtml = highlight(it.title, it.terms);
+      const excerptHtml = highlight(it.excerpt, it.terms);
       return `
         <li>
-          <a class="result-item" href="${used.url}" rel="noopener noreferrer" data-index="${idx}">
+          <a class="result-item" href="${escapeHtml(it.url)}" rel="noopener noreferrer" data-index="${idx}">
             <div class="result-title">${titleHtml}</div>
             <div class="result-desc">${excerptHtml}</div>
           </a>
@@ -136,8 +110,7 @@ function renderResults(items: Array<{ id: string }>, query: string) {
   resultsEl.style.display = 'block';
 }
 
-async function openDialog() {
-  await ensureIndex();
+function openDialog() {
   if (dialog && !dialog.open) dialog.showModal();
   input?.focus();
   selectedIndex = -1;
@@ -148,6 +121,8 @@ async function openDialog() {
 }
 
 function closeDialog() {
+  clearTimeout(debounceTimer);
+  inflight?.abort();
   dialog?.close();
   if (input) input.value = '';
   selectedIndex = -1;
@@ -169,17 +144,17 @@ closeBtn?.addEventListener('click', () => {
 });
 
 input?.addEventListener('input', () => {
+  clearTimeout(debounceTimer);
   const q = (input?.value || '').trim();
   if (!q) {
-    selectedIndex = -1;
-    if (resultsEl) {
-      resultsEl.innerHTML = '';
-      resultsEl.style.display = 'none';
-    }
+    inflight?.abort();
+    renderResults([]);
     return;
   }
-  const items = miniSearch ? miniSearch.search(q) : [];
-  renderResults(items as Array<{ id: string }>, q);
+  debounceTimer = setTimeout(async () => {
+    const items = await search(q);
+    if (items) renderResults(items);
+  }, DEBOUNCE_MS);
 });
 
 input?.addEventListener('keydown', (e) => {
