@@ -22,17 +22,32 @@ async function loadIndex(origin: string): Promise<SearchIndex> {
   return new SearchIndex((await res.json()) as SerializedIndex);
 }
 
-export const GET: APIRoute = async ({ url }) => {
+export const GET: APIRoute = async ({ url, request }) => {
   const query = (url.searchParams.get('q') ?? '')
     .trim()
     .slice(0, MAX_QUERY_LENGTH);
+  // 遅さを調べるため、内訳を Server-Timing で返す (ブラウザの開発者ツールで見える)。
+  // Workers では CPU を使っている間は時計が進まないので、測れるのは I/O を含む部分だけ
+  const cold = indexPromise === undefined;
+  const loadStart = Date.now();
   // q が空のときも索引は読み込む (検索ダイアログを開いたときの先読み)
   indexPromise ??= loadIndex(url.origin).catch((e) => {
     indexPromise = undefined;
     throw e;
   });
   const index = await indexPromise;
-  if (!query) return Response.json({ query, results: [] });
+  const colo =
+    (request as Request & { cf?: { colo?: string } }).cf?.colo ?? 'unknown';
+  const timing = [
+    `index;desc="${cold ? 'loaded' : 'cached'}";dur=${Date.now() - loadStart}`,
+    `colo;desc="${colo}"`,
+  ].join(', ');
+  if (!query) {
+    return Response.json(
+      { query, results: [] },
+      { headers: { 'Server-Timing': timing } },
+    );
+  }
 
   const results = index
     .search(query)
@@ -47,6 +62,11 @@ export const GET: APIRoute = async ({ url }) => {
 
   return Response.json(
     { query, results },
-    { headers: { 'Cache-Control': 'public, max-age=300' } },
+    {
+      headers: {
+        'Cache-Control': 'public, max-age=300',
+        'Server-Timing': timing,
+      },
+    },
   );
 };
