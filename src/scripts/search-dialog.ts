@@ -6,7 +6,8 @@ type SearchResult = {
   terms: string[];
 };
 
-const DEBOUNCE_MS = 100;
+// 一度引いた語の結果を覚えておく件数
+const CACHE_SIZE = 100;
 
 const btn = document.getElementById('searchButton') as HTMLButtonElement | null;
 const dialog = document.getElementById(
@@ -23,10 +24,23 @@ const closeBtn = document.getElementById(
 
 let selectedIndex = -1;
 let currentResults: SearchResult[] = [];
-let debounceTimer: ReturnType<typeof setTimeout> | undefined;
 let inflight: AbortController | undefined;
+let latestQuery = '';
+let composing = false;
+let warmedUp = false;
+const cache = new Map<string, SearchResult[]>();
 
-async function search(query: string): Promise<SearchResult[] | undefined> {
+// Worker を起こして索引を読み込ませておく。検索ボタンに触れた時点で呼ぶ
+function warmUp() {
+  if (warmedUp) return;
+  warmedUp = true;
+  fetch('/api/search').catch(() => {});
+}
+
+// 結果を返す。打ち切ったときは undefined、失敗したときは null
+async function search(
+  query: string,
+): Promise<SearchResult[] | null | undefined> {
   inflight?.abort();
   const controller = new AbortController();
   inflight = controller;
@@ -34,14 +48,47 @@ async function search(query: string): Promise<SearchResult[] | undefined> {
     const res = await fetch(`/api/search?q=${encodeURIComponent(query)}`, {
       signal: controller.signal,
     });
-    if (!res.ok) return [];
+    if (!res.ok) return null;
     const data: { results: SearchResult[] } = await res.json();
     return data.results;
   } catch (e) {
-    // 新しい入力で打ち切ったリクエストは無視する
     if (e instanceof DOMException && e.name === 'AbortError') return undefined;
-    return [];
+    return null;
   }
+}
+
+async function runSearch(query: string) {
+  if (query === latestQuery && inflight) return; // 同じ語を検索中
+  latestQuery = query;
+  const cached = cache.get(query);
+  if (cached) {
+    inflight?.abort();
+    inflight = undefined;
+    renderResults(cached);
+    return;
+  }
+  const items = await search(query);
+  if (items === undefined) return; // 新しい入力で打ち切った
+  inflight = undefined;
+  if (items) {
+    cache.set(query, items);
+    if (cache.size > CACHE_SIZE) {
+      cache.delete(cache.keys().next().value as string);
+    }
+  }
+  if (query === latestQuery) renderResults(items ?? []);
+}
+
+function onQueryChange() {
+  const q = (input?.value || '').trim();
+  if (!q) {
+    inflight?.abort();
+    inflight = undefined;
+    latestQuery = '';
+    renderResults([]);
+    return;
+  }
+  runSearch(q);
 }
 
 function escapeHtml(s: string): string {
@@ -111,8 +158,7 @@ function renderResults(items: SearchResult[]) {
 }
 
 function openDialog() {
-  // 入力を待つ間に Worker に索引を読み込ませておく
-  fetch('/api/search').catch(() => {});
+  warmUp();
   if (dialog && !dialog.open) dialog.showModal();
   input?.focus();
   selectedIndex = -1;
@@ -123,8 +169,9 @@ function openDialog() {
 }
 
 function closeDialog() {
-  clearTimeout(debounceTimer);
   inflight?.abort();
+  inflight = undefined;
+  latestQuery = '';
   dialog?.close();
   if (input) input.value = '';
   selectedIndex = -1;
@@ -135,6 +182,9 @@ function closeDialog() {
 }
 
 btn?.addEventListener('click', openDialog);
+for (const type of ['pointerenter', 'focus', 'touchstart']) {
+  btn?.addEventListener(type, warmUp, { once: true, passive: true });
+}
 
 form?.addEventListener('submit', (e) => {
   // Enter でフォームを閉じないようにする (検索継続のため)
@@ -145,18 +195,18 @@ closeBtn?.addEventListener('click', () => {
   closeDialog();
 });
 
-input?.addEventListener('input', () => {
-  clearTimeout(debounceTimer);
-  const q = (input?.value || '').trim();
-  if (!q) {
-    inflight?.abort();
-    renderResults([]);
-    return;
-  }
-  debounceTimer = setTimeout(async () => {
-    const items = await search(q);
-    if (items) renderResults(items);
-  }, DEBOUNCE_MS);
+// 日本語の変換中は検索せず、確定したら検索する
+input?.addEventListener('compositionstart', () => {
+  composing = true;
+});
+input?.addEventListener('compositionend', () => {
+  composing = false;
+  onQueryChange();
+});
+
+input?.addEventListener('input', (e) => {
+  if (composing || (e as InputEvent).isComposing) return;
+  onQueryChange();
 });
 
 input?.addEventListener('keydown', (e) => {
