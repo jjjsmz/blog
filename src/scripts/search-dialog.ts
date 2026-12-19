@@ -1,11 +1,13 @@
-import MiniSearch from 'minisearch';
-
-type Doc = {
-  id: string;
+// 検索は Worker の /api/search で行い、ここでは結果を表示するだけ
+type SearchResult = {
   title: string;
   url: string;
-  content: string;
+  excerpt: string;
+  terms: string[];
 };
+
+// 一度引いた語の結果を覚えておく件数
+const CACHE_SIZE = 100;
 
 const btn = document.getElementById('searchButton') as HTMLButtonElement | null;
 const dialog = document.getElementById(
@@ -20,25 +22,73 @@ const closeBtn = document.getElementById(
   'searchClose',
 ) as HTMLButtonElement | null;
 
-let miniSearch: MiniSearch<Doc> | null = null;
-let documents: Doc[] = [];
 let selectedIndex = -1;
-let currentResults: Array<{ id: string }> = [];
+let currentResults: SearchResult[] = [];
+let inflight: AbortController | undefined;
+let latestQuery = '';
+let composing = false;
+let warmedUp = false;
+const cache = new Map<string, SearchResult[]>();
 
-async function ensureIndex() {
-  if (miniSearch) return;
-  const res = await fetch('/search.json');
-  documents = await res.json();
-  miniSearch = new MiniSearch<Doc>({
-    fields: ['title', 'content'],
-    storeFields: ['id', 'title', 'url', 'content'],
-    searchOptions: {
-      boost: { title: 2 },
-      prefix: true,
-      fuzzy: 0.2,
-    },
-  });
-  miniSearch.addAll(documents);
+// Worker を起こして索引を読み込ませておく。検索ボタンに触れた時点で呼ぶ
+function warmUp() {
+  if (warmedUp) return;
+  warmedUp = true;
+  fetch('/api/search').catch(() => {});
+}
+
+// 結果を返す。打ち切ったときは undefined、失敗したときは null
+async function search(
+  query: string,
+): Promise<SearchResult[] | null | undefined> {
+  inflight?.abort();
+  const controller = new AbortController();
+  inflight = controller;
+  try {
+    const res = await fetch(`/api/search?q=${encodeURIComponent(query)}`, {
+      signal: controller.signal,
+    });
+    if (!res.ok) return null;
+    const data: { results: SearchResult[] } = await res.json();
+    return data.results;
+  } catch (e) {
+    if (e instanceof DOMException && e.name === 'AbortError') return undefined;
+    return null;
+  }
+}
+
+async function runSearch(query: string) {
+  if (query === latestQuery && inflight) return; // 同じ語を検索中
+  latestQuery = query;
+  const cached = cache.get(query);
+  if (cached) {
+    inflight?.abort();
+    inflight = undefined;
+    renderResults(cached);
+    return;
+  }
+  const items = await search(query);
+  if (items === undefined) return; // 新しい入力で打ち切った
+  inflight = undefined;
+  if (items) {
+    cache.set(query, items);
+    if (cache.size > CACHE_SIZE) {
+      cache.delete(cache.keys().next().value as string);
+    }
+  }
+  if (query === latestQuery) renderResults(items ?? []);
+}
+
+function onQueryChange() {
+  const q = (input?.value || '').trim();
+  if (!q) {
+    inflight?.abort();
+    inflight = undefined;
+    latestQuery = '';
+    renderResults([]);
+    return;
+  }
+  runSearch(q);
 }
 
 function escapeHtml(s: string): string {
@@ -61,25 +111,6 @@ function highlight(text: string, terms: string[]): string {
   return escapeHtml(text).replace(re, '<mark>$1</mark>');
 }
 
-function makeExcerpt(text: string, terms: string[], maxLen = 160): string {
-  const lower = text.toLowerCase();
-  const idx = (() => {
-    for (const t of terms) {
-      const i = lower.indexOf(t.toLowerCase());
-      if (i >= 0) return i;
-    }
-    return -1;
-  })();
-  let start = 0;
-  if (idx >= 0) {
-    start = Math.max(0, idx - Math.floor(maxLen * 0.25));
-  }
-  const raw = text.slice(start, start + maxLen);
-  const prefix = start > 0 ? '...' : '';
-  const suffix = start + maxLen < text.length ? '...' : '';
-  return `${prefix}${raw}${suffix}`;
-}
-
 function updateSelectedResult() {
   if (!resultsEl) return;
   const items = resultsEl.querySelectorAll('.result-item');
@@ -96,13 +127,10 @@ function updateSelectedResult() {
 
 function navigateToSelectedResult() {
   if (selectedIndex < 0 || selectedIndex >= currentResults.length) return;
-  const doc = documents.find((d) => d.id === currentResults[selectedIndex].id);
-  if (doc) {
-    window.location.href = doc.url;
-  }
+  window.location.href = currentResults[selectedIndex].url;
 }
 
-function renderResults(items: Array<{ id: string }>, query: string) {
+function renderResults(items: SearchResult[]) {
   if (!resultsEl) return;
   currentResults = items;
   selectedIndex = -1; // Reset selection when results change
@@ -111,20 +139,13 @@ function renderResults(items: Array<{ id: string }>, query: string) {
     resultsEl.style.display = 'none';
     return;
   }
-  const terms = query
-    .split(/\s+/)
-    .map((t) => t.trim())
-    .filter((t) => t.length > 0);
   const html = items
     .map((it, idx) => {
-      const doc = documents.find((d) => d.id === it.id) ?? null;
-      const used = doc ?? (it as unknown as Doc);
-      const excerptRaw = makeExcerpt(used.content, terms, 160);
-      const titleHtml = highlight(used.title, terms);
-      const excerptHtml = highlight(excerptRaw, terms);
+      const titleHtml = highlight(it.title, it.terms);
+      const excerptHtml = highlight(it.excerpt, it.terms);
       return `
         <li>
-          <a class="result-item" href="${used.url}" rel="noopener noreferrer" data-index="${idx}">
+          <a class="result-item" href="${escapeHtml(it.url)}" rel="noopener noreferrer" data-index="${idx}">
             <div class="result-title">${titleHtml}</div>
             <div class="result-desc">${excerptHtml}</div>
           </a>
@@ -136,8 +157,8 @@ function renderResults(items: Array<{ id: string }>, query: string) {
   resultsEl.style.display = 'block';
 }
 
-async function openDialog() {
-  await ensureIndex();
+function openDialog() {
+  warmUp();
   if (dialog && !dialog.open) dialog.showModal();
   input?.focus();
   selectedIndex = -1;
@@ -148,6 +169,9 @@ async function openDialog() {
 }
 
 function closeDialog() {
+  inflight?.abort();
+  inflight = undefined;
+  latestQuery = '';
   dialog?.close();
   if (input) input.value = '';
   selectedIndex = -1;
@@ -158,6 +182,9 @@ function closeDialog() {
 }
 
 btn?.addEventListener('click', openDialog);
+for (const type of ['pointerenter', 'focus', 'touchstart']) {
+  btn?.addEventListener(type, warmUp, { once: true, passive: true });
+}
 
 form?.addEventListener('submit', (e) => {
   // Enter でフォームを閉じないようにする (検索継続のため)
@@ -168,18 +195,18 @@ closeBtn?.addEventListener('click', () => {
   closeDialog();
 });
 
-input?.addEventListener('input', () => {
-  const q = (input?.value || '').trim();
-  if (!q) {
-    selectedIndex = -1;
-    if (resultsEl) {
-      resultsEl.innerHTML = '';
-      resultsEl.style.display = 'none';
-    }
-    return;
-  }
-  const items = miniSearch ? miniSearch.search(q) : [];
-  renderResults(items as Array<{ id: string }>, q);
+// 日本語の変換中は検索せず、確定したら検索する
+input?.addEventListener('compositionstart', () => {
+  composing = true;
+});
+input?.addEventListener('compositionend', () => {
+  composing = false;
+  onQueryChange();
+});
+
+input?.addEventListener('input', (e) => {
+  if (composing || (e as InputEvent).isComposing) return;
+  onQueryChange();
 });
 
 input?.addEventListener('keydown', (e) => {
