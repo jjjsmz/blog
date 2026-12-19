@@ -62860,16 +62860,6 @@
     "subtopic": "none"
   },
   {
-    "number": 7997,
-    "title": "The Use of Non-ASCII Characters in RFCs",
-    "year": 2016,
-    "status": "INFORMATIONAL",
-    "stream": "IAB",
-    "wg": null,
-    "technology": "era-2010s",
-    "subtopic": "none"
-  },
-  {
     "number": 7998,
     "title": "\"xml2rfc\" Version 3 Preparation Tool Description",
     "year": 2016,
@@ -66242,16 +66232,6 @@
     "wg": "i2rs",
     "technology": "mpls-te",
     "subtopic": "i2rs"
-  },
-  {
-    "number": 8347,
-    "title": "A YANG Data Model for the Virtual Router Redundancy Protocol (VRRP)",
-    "year": 2018,
-    "status": "PROPOSED STANDARD",
-    "stream": "IETF",
-    "wg": "rtgwg",
-    "technology": "routing-igp",
-    "subtopic": "rtgwg"
   },
   {
     "number": 8348,
@@ -82950,6 +82930,16 @@
     "subtopic": "6man"
   },
   {
+    "number": 10096,
+    "title": "A YANG Data Model for the Virtual Router Redundancy Protocol (VRRP)",
+    "year": 2026,
+    "status": "PROPOSED STANDARD",
+    "stream": "IETF",
+    "wg": "rtgwg",
+    "technology": "routing-igp",
+    "subtopic": "rtgwg"
+  },
+  {
     "number": 10097,
     "title": "Tiebreaking Resource Public Key Infrastructure (RPKI) Trust Anchors",
     "year": 2026,
@@ -82978,5 +82968,15 @@
     "wg": "sidrops",
     "technology": "routing-bgp",
     "subtopic": "sidrops"
+  },
+  {
+    "number": 10107,
+    "title": "Text in RFCs",
+    "year": 2026,
+    "status": "INFORMATIONAL",
+    "stream": "Editorial",
+    "wg": null,
+    "technology": "era-2020s",
+    "subtopic": "none"
   }
 ]
