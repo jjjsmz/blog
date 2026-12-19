@@ -3,17 +3,11 @@
 name = "blog"
 compatibility_date = "2026-12-01"
 
-# 移行の 1 段階目: まず workers.dev だけにデプロイして確認する。
-# blog.jsmz.dev はまだ Pages が応答している。
-# 確認できたら、別の PR で次を足して切り替える (DNS は変えない)
-#   routes = [{ pattern = "blog.jsmz.dev/*", zone_name = "jsmz.dev" }]
+routes = [{ pattern = "blog.jsmz.dev/*", zone_name = "jsmz.dev" }]
 workers_dev = true
-
-# バージョンごとのプレビュー URL
 preview_urls = true
 
 [assets]
-# 存在しないパスには dist/client/404.html を返す
 not_found_handling = "404-page"
 
 [observability]
