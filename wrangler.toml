@@ -4,7 +4,7 @@ name = "blog"
 compatibility_date = "2026-12-01"
 
 routes = [{ pattern = "blog.jsmz.dev/*", zone_name = "jsmz.dev" }]
-workers_dev = true
+workers_dev = false
 preview_urls = true
 
 [assets]
