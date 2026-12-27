@@ -47,13 +47,12 @@ function collect(request: Request) {
     }),
     http: compact({
       protocol: cf.httpProtocol,
-      // Cloudflare が Accept-Encoding を書き換えたときだけ、元の値が cf に入る
-      acceptEncoding:
-        cf.clientAcceptEncoding ?? request.headers.get('accept-encoding'),
+      // Accept-Encoding ヘッダーは Cloudflare が書き換えるので、代わりには使わない
+      acceptEncoding: cf.clientAcceptEncoding,
     }),
     network: compact({
-      // HTTP/3 では clientTcpRtt がなく、clientQuicRtt が入る
-      rttMs: cf.clientTcpRtt ?? cf.clientQuicRtt,
+      // HTTP/3 では clientTcpRtt が 0 になり、clientQuicRtt に値が入る
+      rttMs: cf.clientTcpRtt || cf.clientQuicRtt || undefined,
       colo: cf.colo,
     }),
     client: compact({
