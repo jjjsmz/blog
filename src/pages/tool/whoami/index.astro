@@ -150,29 +150,6 @@ const groups: { title: string; rows: Row[] }[] = [
         </template>
       </section>
     </div>
-
-    <h2>補足</h2>
-    <ul>
-      <li>
-        値は，ページ内の <code>fetch()</code> が <code>/api/whoami</code> を呼んだときの接続のものです．通常はページの読み込みと同じ接続を使いますが，別の接続になる場合もあります．
-      </li>
-      <li>
-        暗号スイートは Cloudflare の表記です．TLS 1.3 の <code>AEAD-AES128-GCM-SHA256</code> は，RFC の <code>TLS_AES_128_GCM_SHA256</code> にあたります．
-      </li>
-      <li>
-        取得できなかった項目は表示しません．
-      </li>
-      <li>
-        国や都市は IP アドレスからの推定なので，実際の場所とずれることがあります．
-      </li>
-    </ul>
-    <p>コマンドラインからも確認できます．</p>
-    <ul>
-      <li>JSON: <code>curl https://blog.jsmz.dev/api/whoami</code></li>
-      <li>
-        テキスト: <code>curl 'https://blog.jsmz.dev/api/whoami?format=text'</code>
-      </li>
-    </ul>
   </article>
 </General>
 
