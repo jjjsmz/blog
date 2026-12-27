@@ -1,0 +1,29 @@
+---
+import General from '../../layouts/General.astro';
+
+const tools = [
+  {
+    href: '/tool/rfc/',
+    name: 'RFC マップ',
+    description: '現行の RFC をレイヤと分野に整理したマップ',
+  },
+  {
+    href: '/tool/whoami/',
+    name: 'whoami',
+    description: '今の接続の TLS，HTTP，接続元の情報を表示するツール',
+  },
+];
+---
+
+<General title='ツール' description='ブログ内で公開しているツールの一覧．'>
+  <h1>ツール</h1>
+  <ul>
+    {
+      tools.map((tool) => (
+        <li>
+          <a href={tool.href}>{tool.name}</a>: {tool.description}
+        </li>
+      ))
+    }
+  </ul>
+</General>
