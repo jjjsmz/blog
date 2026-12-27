@@ -10,8 +10,6 @@ interface Row {
   unit?: string;
   /** 暗号学入門 TLS 編の見出し */
   anchor?: string;
-  /** 「隠す」の対象 */
-  sensitive?: boolean;
 }
 
 const groups: { title: string; rows: Row[] }[] = [
@@ -60,21 +58,20 @@ const groups: { title: string; rows: Row[] }[] = [
       {
         key: 'network.colo',
         label: '処理したデータセンター',
-        sensitive: true,
       },
     ],
   },
   {
     title: '接続元',
     rows: [
-      { key: 'client.ip', label: 'IP アドレス', sensitive: true },
+      { key: 'client.ip', label: 'IP アドレス' },
       { key: 'client.ipVersion', label: 'IP のバージョン' },
-      { key: 'client.asn', label: 'AS 番号', sensitive: true },
-      { key: 'client.asOrganization', label: 'AS の組織名', sensitive: true },
-      { key: 'client.country', label: '国', sensitive: true },
-      { key: 'client.region', label: '地域', sensitive: true },
-      { key: 'client.city', label: '都市', sensitive: true },
-      { key: 'client.timezone', label: 'タイムゾーン', sensitive: true },
+      { key: 'client.asn', label: 'AS 番号' },
+      { key: 'client.asOrganization', label: 'AS の組織名' },
+      { key: 'client.country', label: '国' },
+      { key: 'client.region', label: '地域' },
+      { key: 'client.city', label: '都市' },
+      { key: 'client.timezone', label: 'タイムゾーン' },
     ],
   },
 ];
@@ -86,19 +83,19 @@ const groups: { title: string; rows: Row[] }[] = [
 >
   <article class='whoami'>
     <h1>whoami</h1>
-    <p>
-      このページを開いているあなたの接続が，Cloudflare からどう見えているかを表示します．
-    </p>
+
+    <p>コマンドラインでは curl で取得できます．</p>
+    <ul>
+      <li>JSON: <code>curl https://blog.jsmz.dev/api/whoami</code></li>
+      <li>
+        テキスト: <code>curl 'https://blog.jsmz.dev/api/whoami?format=text'</code>
+      </li>
+    </ul>
 
     <noscript><p>表示には JavaScript が必要です．</p></noscript>
     <p id='whoami-status' role='status'></p>
 
     <div id='whoami-result' hidden>
-      <label>
-        <input type='checkbox' id='whoami-hide' />
-        IP アドレスや位置情報を隠す (スクリーンショット用)
-      </label>
-
       {
         groups.map((group) => (
           <section>
@@ -109,12 +106,7 @@ const groups: { title: string; rows: Row[] }[] = [
                   <tr data-key={row.key}>
                     <th scope='row'>{row.label}</th>
                     <td>
-                      <span
-                        class='value'
-                        data-sensitive={row.sensitive ? '' : undefined}
-                      >
-                        <span />
-                      </span>
+                      <span class='value' />
                       {row.unit && ` ${row.unit}`}
                       {row.anchor && (
                         <a
@@ -145,7 +137,7 @@ const groups: { title: string; rows: Row[] }[] = [
         <template id='whoami-header-row'>
           <tr>
             <th scope='row'></th>
-            <td><span class='value'><span></span></span></td>
+            <td class='value'></td>
           </tr>
         </template>
       </section>
@@ -156,10 +148,6 @@ const groups: { title: string; rows: Row[] }[] = [
 <script>
   type Info = Record<string, Record<string, string | number>>;
 
-  // IP アドレス、位置情報、Cookie が入るヘッダー (cf-ray は末尾がデータセンター)
-  const SENSITIVE_HEADER =
-    /^(cf-(connecting|pseudo|ip|ray|region|metro|postal|timezone)|x-real-ip|x-forwarded-for|forwarded|true-client-ip|cookie)/;
-
   const byId = (id: string) => document.getElementById(id) as HTMLElement;
 
   function show(info: Info) {
@@ -169,7 +157,7 @@ const groups: { title: string; rows: Row[] }[] = [
       const [group, key] = (row.dataset.key ?? '').split('.');
       const value = info[group]?.[key];
       row.hidden = value === undefined;
-      const target = row.querySelector('.value > span');
+      const target = row.querySelector('.value');
       if (target) target.textContent = String(value ?? '');
     }
     // 1 項目も取れなかった分類は見出しごと消す
@@ -183,10 +171,8 @@ const groups: { title: string; rows: Row[] }[] = [
     byId('whoami-headers').replaceChildren(
       ...Object.entries(info.headers).map(([name, value]) => {
         const row = template.content.cloneNode(true) as DocumentFragment;
-        const cell = row.querySelector('.value') as HTMLElement;
         (row.querySelector('th') as HTMLElement).textContent = name;
-        (cell.firstElementChild as HTMLElement).textContent = String(value);
-        cell.toggleAttribute('data-sensitive', SENSITIVE_HEADER.test(name));
+        (row.querySelector('td') as HTMLElement).textContent = String(value);
         return row;
       }),
     );
@@ -232,17 +218,6 @@ const groups: { title: string; rows: Row[] }[] = [
 
     .article {
       margin-left: 0.75em;
-    }
-
-    &:has(#whoami-hide:checked) [data-sensitive] {
-      > span {
-        display: none;
-      }
-
-      &::after {
-        content: '(非表示)';
-        color: var(--text-muted);
-      }
     }
   }
 </style>
