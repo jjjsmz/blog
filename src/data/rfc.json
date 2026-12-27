@@ -82870,6 +82870,16 @@
     "subtopic": "ippm"
   },
   {
+    "number": 10085,
+    "title": "BGP Flow Specification Redirect-to-IP Action",
+    "year": 2026,
+    "status": "PROPOSED STANDARD",
+    "stream": "IETF",
+    "wg": "idr",
+    "technology": "routing-bgp",
+    "subtopic": "idr"
+  },
+  {
     "number": 10086,
     "title": "Adaptive Subscription to YANG Notifications",
     "year": 2026,
@@ -82920,6 +82930,26 @@
     "subtopic": "regext"
   },
   {
+    "number": 10092,
+    "title": "OAuth Identity and Authorization Chaining Across Domains",
+    "year": 2026,
+    "status": "PROPOSED STANDARD",
+    "stream": "IETF",
+    "wg": "oauth",
+    "technology": "oauth",
+    "subtopic": "oauth"
+  },
+  {
+    "number": 10093,
+    "title": "BGP Next Hop-Dependent Characteristics Attribute",
+    "year": 2026,
+    "status": "PROPOSED STANDARD",
+    "stream": "IETF",
+    "wg": "idr",
+    "technology": "routing-bgp",
+    "subtopic": "idr"
+  },
+  {
     "number": 10094,
     "title": "Clarifying Segment Routing over IPv6 (SRv6) Segment Identifier (SID) List Processing",
     "year": 2026,
@@ -82928,6 +82958,16 @@
     "wg": "6man",
     "technology": "ipv6",
     "subtopic": "6man"
+  },
+  {
+    "number": 10095,
+    "title": "Protecting Credentials with HTTP APIs",
+    "year": 2026,
+    "status": "BEST CURRENT PRACTICE",
+    "stream": "IETF",
+    "wg": "httpapi",
+    "technology": "http",
+    "subtopic": "httpapi"
   },
   {
     "number": 10096,
@@ -82958,6 +82998,16 @@
     "wg": "netmod",
     "technology": "yang",
     "subtopic": "netmod"
+  },
+  {
+    "number": 10101,
+    "title": "Virtual Private Network (VPN) Prefix Outbound Route Filter (ORF) for BGP-4",
+    "year": 2026,
+    "status": "EXPERIMENTAL",
+    "stream": "IETF",
+    "wg": "idr",
+    "technology": "routing-bgp",
+    "subtopic": "idr"
   },
   {
     "number": 10102,
