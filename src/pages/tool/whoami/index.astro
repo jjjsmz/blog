@@ -1,0 +1,223 @@
+---
+import General from '../../../layouts/General.astro';
+
+const TLS_ARTICLE = '/blog/2026/crypto_6/';
+
+interface Row {
+  /** /api/whoami の JSON でのキー */
+  key: string;
+  label: string;
+  unit?: string;
+  /** 暗号学入門 TLS 編の見出し */
+  anchor?: string;
+}
+
+const groups: { title: string; rows: Row[] }[] = [
+  {
+    title: 'TLS',
+    rows: [
+      { key: 'tls.version', label: 'バージョン', anchor: 'tls-とは' },
+      {
+        key: 'tls.cipher',
+        label: '暗号スイート',
+        anchor: 'tls-13-の暗号スイート',
+      },
+      {
+        key: 'tls.keyExchangeGroup',
+        label: '鍵交換グループ',
+        anchor: '鍵交換アルゴリズム',
+      },
+      {
+        key: 'tls.clientHelloLength',
+        label: 'ClientHello の大きさ',
+        unit: 'バイト',
+        anchor: '各ステップの詳細',
+      },
+      {
+        key: 'tls.clientCiphersSha1',
+        label: '提示した暗号スイートの SHA-1',
+      },
+      { key: 'tls.clientExtensionsSha1', label: '提示した拡張の SHA-1' },
+    ],
+  },
+  {
+    title: 'HTTP',
+    rows: [
+      { key: 'http.protocol', label: 'バージョン' },
+      { key: 'http.acceptEncoding', label: '受け付ける圧縮方式' },
+    ],
+  },
+  {
+    title: '通信',
+    rows: [
+      {
+        key: 'network.rttMs',
+        label: 'Cloudflare までの往復時間',
+        unit: 'ミリ秒',
+      },
+      {
+        key: 'network.colo',
+        label: '処理したデータセンター',
+      },
+    ],
+  },
+  {
+    title: '接続元',
+    rows: [
+      { key: 'client.ip', label: 'IP アドレス' },
+      { key: 'client.ipVersion', label: 'IP のバージョン' },
+      { key: 'client.asn', label: 'AS 番号' },
+      { key: 'client.asOrganization', label: 'AS の組織名' },
+      { key: 'client.country', label: '国' },
+      { key: 'client.region', label: '地域' },
+      { key: 'client.city', label: '都市' },
+      { key: 'client.timezone', label: 'タイムゾーン' },
+    ],
+  },
+];
+---
+
+<General
+  title='whoami'
+  description='今の接続で使われている TLS，HTTP，接続元の情報を表示するツール．'
+>
+  <article class='whoami'>
+    <h1>whoami</h1>
+
+    <p>コマンドラインでは curl で取得できます．</p>
+    <ul>
+      <li>JSON: <code>curl https://blog.jsmz.dev/api/whoami</code></li>
+      <li>
+        テキスト: <code>curl 'https://blog.jsmz.dev/api/whoami?format=text'</code>
+      </li>
+    </ul>
+
+    <noscript><p>表示には JavaScript が必要です．</p></noscript>
+    <p id='whoami-status' role='status'></p>
+
+    <div id='whoami-result' hidden>
+      {
+        groups.map((group) => (
+          <section>
+            <h2>{group.title}</h2>
+            <table>
+              <tbody>
+                {group.rows.map((row) => (
+                  <tr data-key={row.key}>
+                    <th scope='row'>{row.label}</th>
+                    <td>
+                      <span class='value' />
+                      {row.unit && ` ${row.unit}`}
+                      {row.anchor && (
+                        <a
+                          class='article'
+                          href={`${TLS_ARTICLE}#${row.anchor}`}
+                          aria-label={`${row.label}の解説 (暗号学入門 TLS 編)`}
+                        >
+                          解説
+                        </a>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        ))
+      }
+
+      <section>
+        <h2>リクエストヘッダー</h2>
+        <p>
+          Worker が受け取ったヘッダーです．<code>cf-</code> で始まるものなど，Cloudflare が付け足したヘッダーも含みます．
+        </p>
+        <table>
+          <tbody id='whoami-headers'></tbody>
+        </table>
+        <template id='whoami-header-row'>
+          <tr>
+            <th scope='row'></th>
+            <td class='value'></td>
+          </tr>
+        </template>
+      </section>
+    </div>
+  </article>
+</General>
+
+<script>
+  type Info = Record<string, Record<string, string | number>>;
+
+  const byId = (id: string) => document.getElementById(id) as HTMLElement;
+
+  function show(info: Info) {
+    for (const row of document.querySelectorAll<HTMLElement>(
+      '.whoami tr[data-key]',
+    )) {
+      const [group, key] = (row.dataset.key ?? '').split('.');
+      const value = info[group]?.[key];
+      row.hidden = value === undefined;
+      const target = row.querySelector('.value');
+      if (target) target.textContent = String(value ?? '');
+    }
+    // 1 項目も取れなかった分類は見出しごと消す
+    for (const section of document.querySelectorAll<HTMLElement>(
+      '.whoami section:has(tr[data-key])',
+    )) {
+      section.hidden = !section.querySelector('tr:not([hidden])');
+    }
+
+    const template = byId('whoami-header-row') as HTMLTemplateElement;
+    byId('whoami-headers').replaceChildren(
+      ...Object.entries(info.headers).map(([name, value]) => {
+        const row = template.content.cloneNode(true) as DocumentFragment;
+        (row.querySelector('th') as HTMLElement).textContent = name;
+        (row.querySelector('td') as HTMLElement).textContent = String(value);
+        return row;
+      }),
+    );
+    byId('whoami-result').hidden = false;
+  }
+
+  const status = byId('whoami-status');
+  status.textContent = '取得しています…';
+  try {
+    const res = await fetch('/api/whoami');
+    if (!res.ok) throw new Error(`whoami: ${res.status}`);
+    show(await res.json());
+    status.textContent = '';
+  } catch (e) {
+    console.error(e);
+    status.textContent =
+      '接続情報を取得できませんでした．時間をおいて再読み込みしてください．';
+  }
+</script>
+
+<style>
+  .whoami {
+    table {
+      width: 100%;
+      table-layout: fixed;
+    }
+
+    th {
+      width: 35%;
+      padding: 0.5em 1em;
+      text-align: left;
+      font-weight: 400;
+    }
+
+    td {
+      overflow-wrap: anywhere;
+    }
+
+    .value {
+      font-family: var(--font-mono);
+      color: var(--text-bright);
+    }
+
+    .article {
+      margin-left: 0.75em;
+    }
+  }
+</style>

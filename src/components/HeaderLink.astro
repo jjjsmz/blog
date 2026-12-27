@@ -6,7 +6,11 @@ type Props = HTMLAttributes<'a'>;
 const { href, class: className, ...props } = Astro.props;
 
 const { pathname } = Astro.url;
-const isActive = href === pathname || href === pathname.replace(/\/$/, '');
+// /tool/ は配下のページ (/tool/rfc/ など) でも有効にする
+const isActive =
+  href === pathname ||
+  href === pathname.replace(/\/$/, '') ||
+  (href === '/tool/' && pathname.startsWith(href));
 ---
 
 <!-- biome-ignore lint/a11y/useAnchorContent: <slot /> provides the link text -->

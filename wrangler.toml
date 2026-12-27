@@ -12,3 +12,8 @@ not_found_handling = "404-page"
 
 [observability]
 enabled = true
+
+# 呼び出しログには訪問者のリクエスト情報が入るので残さない (エラーと console の出力は残る)
+[observability.logs]
+enabled = true
+invocation_logs = false
