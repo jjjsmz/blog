@@ -47140,16 +47140,6 @@
     "subtopic": "v6ops"
   },
   {
-    "number": 6265,
-    "title": "HTTP State Management Mechanism",
-    "year": 2011,
-    "status": "PROPOSED STANDARD",
-    "stream": "IETF",
-    "wg": "httpstate",
-    "technology": "http",
-    "subtopic": "httpstate"
-  },
-  {
     "number": 6266,
     "title": "Use of the Content-Disposition Header Field in the Hypertext Transfer Protocol (HTTP)",
     "year": 2011,
@@ -82440,6 +82430,16 @@
     "subtopic": "tls"
   },
   {
+    "number": 10025,
+    "title": "Cookies: HTTP State Management Mechanism",
+    "year": 2026,
+    "status": "PROPOSED STANDARD",
+    "stream": "IETF",
+    "wg": "httpbis",
+    "technology": "http",
+    "subtopic": "httpbis"
+  },
+  {
     "number": 10026,
     "title": "Operational Recommendations for DNSSEC Delegation Signer (DS) Automation",
     "year": 2026,
@@ -83000,6 +83000,16 @@
     "subtopic": "netmod"
   },
   {
+    "number": 10100,
+    "title": "Token Status List (TSL)",
+    "year": 2026,
+    "status": "PROPOSED STANDARD",
+    "stream": "IETF",
+    "wg": "oauth",
+    "technology": "oauth",
+    "subtopic": "oauth"
+  },
+  {
     "number": 10101,
     "title": "Virtual Private Network (VPN) Prefix Outbound Route Filter (ORF) for BGP-4",
     "year": 2026,
@@ -83018,6 +83028,16 @@
     "wg": "sidrops",
     "technology": "routing-bgp",
     "subtopic": "sidrops"
+  },
+  {
+    "number": 10103,
+    "title": "Supply Chain Integrity, Transparency, and Trust (SCITT) Reference APIs",
+    "year": 2026,
+    "status": "PROPOSED STANDARD",
+    "stream": "IETF",
+    "wg": "scitt",
+    "technology": "pkix",
+    "subtopic": "scitt"
   },
   {
     "number": 10107,
